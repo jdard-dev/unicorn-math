@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Unicorn Math 🦄</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Inter',system-ui,sans-serif;background:linear-gradient(160deg,#fdf2f8,#f5f0ff,#eef2ff,#f0fdfa);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:12px;position:relative}
+    canvas.sparkle-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+
+    /* Card */
+    .app{position:relative;z-index:1;max-width:380px;width:100%}
+    .card{background:rgba(255,255,255,.88);backdrop-filter:blur(16px);border-radius:20px;padding:20px 18px;box-shadow:0 4px 24px rgba(168,85,247,.08),0 1px 3px rgba(0,0,0,.04);border:1px solid rgba(168,85,247,.1);overflow:hidden}
+
+    /* Header */
+    .header{text-align:center;margin-bottom:10px}
+    .header .unicorn{font-size:36px;display:block;animation:bounce 2.5s ease-in-out infinite}
+    @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    .header h1{font-size:18px;font-weight:800;background:linear-gradient(135deg,#ec4899,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .header p{font-size:11px;color:#a78bfa;margin-top:1px;font-weight:500}
+
+    /* Rainbow bar */
+    .rainbow-bar{height:2px;border-radius:1px;background:linear-gradient(90deg,#f43f5e,#f97316,#eab308,#22c55e,#3b82f6,#a855f7);margin:10px 0;background-size:200% 100%;animation:shimmer 4s linear infinite}
+    @keyframes shimmer{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+
+    /* Settings gear */
+    .settings-btn{position:absolute;top:16px;right:16px;width:28px;height:28px;border:none;background:rgba(168,85,247,.08);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;color:#a78bfa;transition:all .2s;z-index:5}
+    .settings-btn:hover{background:rgba(168,85,247,.15);color:#7c3aed}
+
+    /* Category */
+    .category-screen{text-align:center}
+    .category-screen h2{font-size:14px;color:#7c3aed;margin-bottom:12px;font-weight:700}
+    .category-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+    .category-btn{padding:10px 6px;font-size:13px;font-weight:600;font-family:inherit;color:#6d28d9;background:#fff;border:1.5px solid #e9d5ff;border-radius:12px;cursor:pointer;transition:all .15s}
+    .category-btn:hover{border-color:#a78bfa;background:#faf5ff;transform:translateY(-1px)}
+    .category-btn.selected{border-color:#7c3aed;background:linear-gradient(135deg,#faf5ff,#fdf2f8);box-shadow:0 0 0 2px rgba(124,58,237,.12)}
+    .category-btn .emoji{font-size:18px;display:block;margin-bottom:2px}
+    .difficulty-section{margin-top:6px}
+    .difficulty-section h3{font-size:12px;color:#8b5cf6;margin-bottom:8px;font-weight:600}
+    .difficulty-grid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+    .diff-btn{padding:5px 10px;font-size:11px;font-weight:600;font-family:inherit;color:#6d28d9;background:#fff;border:1.5px solid #e9d5ff;border-radius:8px;cursor:pointer;transition:all .15s}
+    .diff-btn:hover{border-color:#a78bfa;background:#faf5ff}
+    .diff-btn.selected{border-color:#7c3aed;background:linear-gradient(135deg,#faf5ff,#fdf2f8)}
+    .start-btn{width:100%;padding:11px;font-size:15px;font-weight:700;font-family:inherit;color:#fff;background:linear-gradient(135deg,#ec4899,#a855f7);border:none;border-radius:12px;cursor:pointer;margin-top:12px;transition:all .15s;box-shadow:0 2px 12px rgba(168,85,247,.2)}
+    .start-btn:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(168,85,247,.3)}
+    .start-btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+
+    /* Practice */
+    .practice-screen{display:none}
+    .practice-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+    .back-btn{padding:4px 8px;font-size:11px;font-weight:600;font-family:inherit;color:#a78bfa;background:transparent;border:1px solid #e9d5ff;border-radius:6px;cursor:pointer;transition:all .15s}
+    .back-btn:hover{background:#faf5ff;border-color:#a78bfa}
+    .timer-display{font-size:11px;font-weight:600;color:#a78bfa}
+
+    /* Feedback area (top) */
+    .feedback-area{min-height:56px;margin-bottom:4px;transition:all .3s}
+    .feedback-card{padding:10px 14px;border-radius:12px;text-align:center;animation:fadeIn .3s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+    .feedback-card.correct{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1px solid #86efac}
+    .feedback-card.incorrect{background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1px solid #fdba74}
+    .feedback-card.hint{background:linear-gradient(135deg,#fefce8,#fef9c3);border:1px solid #fde047}
+    .feedback-card.reveal{background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1px solid #93c5fd}
+    .feedback-equation{font-size:20px;font-weight:800;margin-bottom:2px}
+    .feedback-card.correct .feedback-equation{color:#16a34a}
+    .feedback-card.reveal .feedback-equation{color:#2563eb}
+    .feedback-msg{font-size:13px;font-weight:600}
+    .feedback-card.correct .feedback-msg{color:#15803d}
+    .feedback-card.incorrect .feedback-msg{color:#c2410c}
+    .feedback-card.hint .feedback-msg{color:#a16207}
+    .feedback-card.reveal .feedback-msg{color:#1d4ed8}
+    .hint-strategy{font-size:12px;font-weight:500;color:#92400e;margin-top:4px;line-height:1.4;font-style:italic}
+
+    /* Problem */
+    .problem-display{text-align:center;padding:12px 4px 8px}
+    .problem-text{font-size:32px;font-weight:800;color:#4c1d95;letter-spacing:2px}
+
+    /* Answer display */
+    .answer-display{text-align:center;padding:8px 12px;background:rgba(245,243,255,.5);border:2px solid #e9d5ff;border-radius:12px;margin-bottom:8px;min-height:44px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+    .answer-display.focused{border-color:#a78bfa;box-shadow:0 0 0 3px rgba(167,139,250,.1)}
+    .answer-value{font-size:26px;font-weight:800;color:#4c1d95;letter-spacing:1px}
+    .answer-value.placeholder{color:#c4b5fd;font-size:14px;font-weight:500}
+    .cursor-blink{display:inline-block;width:2px;height:26px;background:#a855f7;margin-left:2px;animation:blink 1s step-end infinite;vertical-align:middle}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+    /* Numpad */
+    .numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px}
+    .numpad-btn{padding:10px 6px;font-size:18px;font-weight:700;font-family:inherit;color:#4c1d95;background:#fff;border:1.5px solid #e9d5ff;border-radius:10px;cursor:pointer;transition:all .1s;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+    .numpad-btn:hover{background:#faf5ff;border-color:#c4b5fd}
+    .numpad-btn:active{transform:scale(.96);background:#f5f3ff}
+    .numpad-btn.backspace{font-size:15px;color:#ec4899;background:#fdf2f8}
+    .numpad-btn.clear{font-size:11px;color:#8b5cf6;background:#faf5ff}
+    .check-btn{width:100%;padding:11px;font-size:16px;font-weight:700;font-family:inherit;color:#fff;background:linear-gradient(135deg,#ec4899,#a855f7);border:none;border-radius:12px;cursor:pointer;transition:all .12s;box-shadow:0 2px 12px rgba(168,85,247,.2)}
+    .check-btn:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(168,85,247,.3)}
+    .check-btn:active{transform:translateY(0)}
+    .check-btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+
+    .attempts-indicator{text-align:center;margin-top:4px;font-size:11px;color:#a78bfa;font-weight:500;min-height:16px}
+
+    /* Score bar (bottom) */
+    .score-bar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:linear-gradient(135deg,#fdf2f8,#faf5ff);border-radius:10px;margin-top:10px;border:1px solid rgba(168,85,247,.08)}
+    .score-bar .progress-stars{font-size:12px;font-weight:700;color:#7c3aed}
+    .score-bar .total-score{font-size:11px;font-weight:600;color:#a78bfa}
+    .star-dots{display:flex;gap:3px;margin-top:3px}
+    .star-dot{width:8px;height:8px;border-radius:50%;background:#e9d5ff;transition:all .3s}
+    .star-dot.filled{background:linear-gradient(135deg,#f59e0b,#eab308);box-shadow:0 0 4px rgba(245,158,11,.4);transform:scale(1.15)}
+
+    /* Celebration */
+    .celebration-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(49,10,101,.85);display:none;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(8px)}
+    .celebration-overlay.show{display:flex;animation:fadeIn .4s ease}
+    .celebration-content{text-align:center;color:#fff}
+    .celebration-message{font-size:22px;font-weight:800;margin-top:8px;text-shadow:0 2px 8px rgba(0,0,0,.2)}
+    .celebration-sub{font-size:13px;margin-top:6px;opacity:.85;font-weight:500}
+    .celebration-particles{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:201}
+    .c-particle{position:absolute;font-size:20px;animation:burst 1.5s ease-out forwards}
+    @keyframes burst{0%{opacity:1;transform:translate(0,0) scale(1) rotate(0)}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(.2) rotate(720deg)}}
+
+    /* Dancing unicorn SVG */
+    .dancing-unicorn{width:160px;height:160px;animation:danceBounce .5s ease-in-out infinite alternate}
+    @keyframes danceBounce{0%{transform:translateY(0) rotate(-5deg)}100%{transform:translateY(-16px) rotate(5deg)}}
+    .unicorn-legs{animation:legKick .3s ease-in-out infinite alternate}
+    @keyframes legKick{0%{transform:rotate(-8deg)}100%{transform:rotate(8deg)}}
+    .unicorn-tail{animation:tailWag .4s ease-in-out infinite alternate}
+    @keyframes tailWag{0%{transform:rotate(-15deg)}100%{transform:rotate(15deg)}}
+    .unicorn-mane{animation:maneFlow .6s ease-in-out infinite alternate}
+    @keyframes maneFlow{0%{transform:translateX(-2px)}100%{transform:translateX(2px)}}
+
+    /* Warning overlay */
+    .warning-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(253,242,248,.92);display:none;align-items:center;justify-content:center;z-index:150;backdrop-filter:blur(4px)}
+    .warning-overlay.show{display:flex;animation:fadeIn .4s ease}
+    .warning-content{text-align:center;padding:30px;max-width:320px}
+    .warning-content .silly-unicorn{font-size:60px;display:block;animation:wobble .5s ease-in-out infinite alternate}
+    @keyframes wobble{0%{transform:rotate(-10deg) scale(1)}100%{transform:rotate(10deg) scale(1.05)}}
+    .warning-content h2{font-size:18px;font-weight:800;color:#7c3aed;margin:12px 0 6px}
+    .warning-content p{font-size:13px;color:#6d28d9;font-weight:500}
+    .warning-dismiss{margin-top:14px;padding:8px 20px;font-size:13px;font-weight:700;font-family:inherit;color:#fff;background:linear-gradient(135deg,#ec4899,#a855f7);border:none;border-radius:10px;cursor:pointer}
+
+    /* Break overlay */
+    .break-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(252,231,243,.88);display:none;align-items:center;justify-content:center;z-index:160;backdrop-filter:blur(8px)}
+    .break-overlay.show{display:flex;animation:fadeIn .5s ease}
+    .break-content{text-align:center;padding:30px;max-width:340px}
+    .break-content .rest-unicorn{font-size:56px;display:block;animation:sleepy 2s ease-in-out infinite}
+    @keyframes sleepy{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+    .break-content h2{font-size:18px;font-weight:800;color:#7c3aed;margin:12px 0 6px}
+    .break-content p{font-size:13px;color:#6d28d9;font-weight:500;line-height:1.5}
+    .break-timer{font-size:36px;font-weight:800;color:#a855f7;margin:16px 0}
+    .break-continue{padding:10px 24px;font-size:14px;font-weight:700;font-family:inherit;color:#fff;background:linear-gradient(135deg,#ec4899,#a855f7);border:none;border-radius:10px;cursor:pointer;display:none}
+
+    /* Settings panel */
+    .settings-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(49,10,101,.5);display:none;align-items:center;justify-content:center;z-index:180;backdrop-filter:blur(4px)}
+    .settings-overlay.show{display:flex;animation:fadeIn .3s ease}
+    .settings-panel{background:#fff;border-radius:16px;padding:24px 20px;max-width:320px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.15)}
+    .settings-panel h2{font-size:16px;font-weight:800;color:#7c3aed;margin-bottom:16px;text-align:center}
+    .settings-row{margin-bottom:16px}
+    .settings-row label{display:block;font-size:12px;font-weight:600;color:#6d28d9;margin-bottom:6px}
+    .time-options{display:flex;flex-wrap:wrap;gap:6px}
+    .time-btn{padding:6px 12px;font-size:12px;font-weight:600;font-family:inherit;color:#6d28d9;background:#faf5ff;border:1.5px solid #e9d5ff;border-radius:8px;cursor:pointer;transition:all .15s}
+    .time-btn:hover{border-color:#a78bfa}
+    .time-btn.selected{border-color:#7c3aed;background:linear-gradient(135deg,#faf5ff,#fdf2f8);box-shadow:0 0 0 2px rgba(124,58,237,.1)}
+    .settings-close{width:100%;padding:10px;font-size:14px;font-weight:700;font-family:inherit;color:#fff;background:linear-gradient(135deg,#ec4899,#a855f7);border:none;border-radius:10px;cursor:pointer;margin-top:8px}
+
+    .mini-sparkle{position:absolute;border-radius:50%;animation:miniBurst .6s ease-out forwards}
+    @keyframes miniBurst{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--mx),var(--my)) scale(0)}}
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+<canvas class="sparkle-canvas" id="sparkleCanvas"></canvas>
+
+<!-- Celebration -->
+<div class="celebration-overlay" id="celebrationOverlay">
+  <div class="celebration-content">
+    <div id="dancingUnicornContainer"></div>
+    <div class="celebration-message" id="celebrationMessage"></div>
+    <div class="celebration-sub" id="celebrationSub"></div>
+  </div>
+</div>
+<div class="celebration-particles" id="celebrationParticles"></div>
+
+<!-- 1-min warning -->
+<div class="warning-overlay" id="warningOverlay">
+  <div class="warning-content">
+    <span class="silly-unicorn">🦪🦄</span>
+    <h2>One minute left!</h2>
+    <p>Almost time for a break — finish this problem!</p>
+    <button class="warning-dismiss" onclick="dismissWarning()">OK! 💪</button>
+  </div>
+</div>
+
+<!-- Break screen -->
+<div class="break-overlay" id="breakOverlay">
+  <div class="break-content">
+    <span class="rest-unicorn">😴🦄</span>
+    <h2>Break time!</h2>
+    <p>Great work! Go stretch, get a drink, or give someone a hug! 💜</p>
+    <div class="break-timer" id="breakTimer">5:00</div>
+    <button class="break-continue" id="breakContinue" onclick="endBreak()">Continue ✨</button>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="settings-overlay" id="settingsOverlay">
+  <div class="settings-panel">
+    <h2>⚙️ Parent Settings</h2>
+    <div class="settings-row">
+      <label>Session time limit</label>
+      <div class="time-options" id="timeOptions"></div>
+    </div>
+    <button class="settings-close" onclick="closeSettings()">Save & Close</button>
+  </div>
+</div>
+
+<div class="app">
+  <div class="card" style="position:relative">
+    <button class="settings-btn" onclick="openSettings()">⚙️</button>
+
+    <div class="header">
+      <span class="unicorn">🦄</span>
+      <h1>Unicorn Math!</h1>
+      <p>Let's practice together ✨</p>
+    </div>
+    <div class="rainbow-bar"></div>
+
+    <!-- Category selection -->
+    <div class="category-screen" id="categoryScreen">
+      <h2>What do you want to practice?</h2>
+      <div class="category-grid">
+        <button class="category-btn" onclick="selectOperation('+',this)"><span class="emoji">➕</span>Addition</button>
+        <button class="category-btn" onclick="selectOperation('-',this)"><span class="emoji">➖</span>Subtraction</button>
+        <button class="category-btn" onclick="selectOperation('*',this)"><span class="emoji">✖️</span>Multiply</button>
+        <button class="category-btn" onclick="selectOperation('/',this)"><span class="emoji">➗</span>Division</button>
+      </div>
+      <div class="difficulty-section hidden" id="difficultySection">
+        <h3>Pick a level:</h3>
+        <div class="difficulty-grid" id="difficultyGrid"></div>
+      </div>
+      <button class="start-btn" id="startBtn" disabled onclick="startPractice()">Let's Go! 🌈</button>
+    </div>
+
+    <!-- Practice -->
+    <div class="practice-screen" id="practiceScreen">
+      <div class="practice-top">
+        <button class="back-btn" onclick="goBack()">← Back</button>
+        <div class="timer-display" id="timerDisplay"></div>
+      </div>
+
+      <!-- Feedback at top -->
+      <div class="feedback-area" id="feedbackArea"></div>
+
+      <div class="problem-display">
+        <div class="problem-text" id="problemText"></div>
+      </div>
+
+      <div class="answer-display focused">
+        <span class="answer-value placeholder" id="answerValue">Tap a number</span>
+        <span class="cursor-blink" id="cursor"></span>
+      </div>
+
+      <div class="numpad">
+        <button class="numpad-btn" onclick="numpadPress('1')">1</button>
+        <button class="numpad-btn" onclick="numpadPress('2')">2</button>
+        <button class="numpad-btn" onclick="numpadPress('3')">3</button>
+        <button class="numpad-btn" onclick="numpadPress('4')">4</button>
+        <button class="numpad-btn" onclick="numpadPress('5')">5</button>
+        <button class="numpad-btn" onclick="numpadPress('6')">6</button>
+        <button class="numpad-btn" onclick="numpadPress('7')">7</button>
+        <button class="numpad-btn" onclick="numpadPress('8')">8</button>
+        <button class="numpad-btn" onclick="numpadPress('9')">9</button>
+        <button class="numpad-btn" onclick="numpadPress('0')">0</button>
+        <button class="numpad-btn backspace" onclick="numpadBackspace()">⌫</button>
+        <button class="numpad-btn clear" onclick="numpadClear()">Clear</button>
+      </div>
+
+      <button class="check-btn" id="checkBtn" onclick="checkAnswer()">Check ✨</button>
+      <div class="attempts-indicator" id="attemptsIndicator"></div>
+
+      <div class="score-bar">
+        <div>
+          <div class="progress-stars">⭐ <span id="progressCount">0</span> / 10</div>
+          <div class="star-dots" id="starDots"></div>
+        </div>
+        <div class="total-score">Total: <span id="totalScore">0</span> ⭐</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let selectedOp=null,selectedDifficulty=null,currentProblem=null,attempts=0,progressScore=0,totalScore=0,currentAnswer='';
+let sessionTimer=null,sessionSecondsLeft=0,breakTimer=null,breakSecondsLeft=0,warningShown=false;
+let screenTimeLimit=parseInt(localStorage.getItem('screenTimeLimit'))||15;
+
+const opSymbols={'+':'+','-':'−','*':'×','/':'÷'};
+
+const difficulties={
+  '+':[{label:'Up to 10',max:10},{label:'Up to 50',max:50},{label:'Up to 100',max:100},{label:'Over 100',max:500,min:100}],
+  '-':[{label:'Up to 10',max:10},{label:'Up to 50',max:50},{label:'Up to 100',max:100},{label:'Over 100',max:500,min:100}],
+  '*':[{label:'2×',table:2},{label:'3×',table:3},{label:'4×',table:4},{label:'5×',table:5},{label:'8×',table:8},{label:'10×',table:10},{label:'Mix',table:'mixed'}],
+  '/':[{label:'÷2',table:2},{label:'÷3',table:3},{label:'÷4',table:4},{label:'÷5',table:5},{label:'÷8',table:8},{label:'÷10',table:10},{label:'Mix',table:'mixed'}]
+};
+
+const celebrationMessages=[
+  {msg:"You're a math queen! 👑",sub:"10 more stars earned!"},
+  {msg:"Slay! 💅✨",sub:"Keep shining, superstar!"},
+  {msg:"Main character energy!",sub:"You're absolutely on fire!"},
+  {msg:"Absolutely iconic! 💜",sub:"Nothing can stop you!"},
+  {msg:"Math magic! 🪄",sub:"You make it look easy!"},
+  {msg:"Unicorn power! 🌈",sub:"You're unstoppable!"},
+  {msg:"Living your best life! 💖",sub:"Math has never been this fun!"},
+  {msg:"Total superstar! 🌟",sub:"The sparkle is REAL!"}
+];
+let celebrationIndex=0;
+
+// ===== SPARKLE CANVAS =====
+const canvas=document.getElementById('sparkleCanvas'),ctx=canvas.getContext('2d');
+let sparkles=[];
+function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+function createSparkle(){
+  const colors=['rgba(255,213,79,A)','rgba(255,128,171,A)','rgba(206,147,216,A)','rgba(128,216,255,A)','rgba(255,255,255,A)','rgba(244,114,182,A)'];
+  return{x:Math.random()*canvas.width,y:Math.random()*canvas.height,size:1.5+Math.random()*4,speedX:(Math.random()-.5)*.2,speedY:-.15-Math.random()*.3,opacity:Math.random(),opDir:(Math.random()>.5?1:-1)*(.006+Math.random()*.012),rotation:Math.random()*Math.PI*2,rotSpd:(Math.random()-.5)*.015,color:colors[Math.floor(Math.random()*colors.length)],type:Math.random()>.5?'star':'diamond'}
+}
+function drawStar(x,y,s,r,c){ctx.save();ctx.translate(x,y);ctx.rotate(r);ctx.beginPath();for(let i=0;i<4;i++){const a=(Math.PI/2)*i;ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*s,Math.sin(a)*s)}ctx.strokeStyle=c;ctx.lineWidth=1;ctx.stroke();ctx.beginPath();ctx.arc(0,0,s*.25,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();ctx.restore()}
+function drawDiamond(x,y,s,r,c){ctx.save();ctx.translate(x,y);ctx.rotate(r);ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*.4,0);ctx.lineTo(0,s);ctx.lineTo(-s*.4,0);ctx.closePath();ctx.strokeStyle=c;ctx.lineWidth=1;ctx.stroke();ctx.restore()}
+function animateSparkles(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  sparkles.forEach(s=>{s.x+=s.speedX;s.y+=s.speedY;s.rotation+=s.rotSpd;s.opacity+=s.opDir;if(s.opacity<=0||s.opacity>=1)s.opDir*=-1;s.opacity=Math.max(0,Math.min(1,s.opacity));if(s.y<-20){s.y=canvas.height+20;s.x=Math.random()*canvas.width}if(s.x<-20)s.x=canvas.width+20;if(s.x>canvas.width+20)s.x=-20;const c=s.color.replace('A',s.opacity.toFixed(2));s.type==='star'?drawStar(s.x,s.y,s.size,s.rotation,c):drawDiamond(s.x,s.y,s.size,s.rotation,c)});
+  requestAnimationFrame(animateSparkles);
+}
+function initSparkles(){resizeCanvas();sparkles=[];for(let i=0;i<45;i++)sparkles.push(createSparkle());animateSparkles()}
+window.addEventListener('resize',resizeCanvas);
+
+// ===== NUMPAD =====
+function updateAnswerDisplay(){
+  const el=document.getElementById('answerValue');
+  if(currentAnswer===''){el.textContent='Tap a number';el.className='answer-value placeholder'}
+  else{el.textContent=currentAnswer;el.className='answer-value'}
+}
+function numpadPress(d){if(document.getElementById('checkBtn').disabled)return;if(currentAnswer.length>=6)return;currentAnswer+=d;updateAnswerDisplay()}
+function numpadBackspace(){if(document.getElementById('checkBtn').disabled)return;currentAnswer=currentAnswer.slice(0,-1);updateAnswerDisplay()}
+function numpadClear(){if(document.getElementById('checkBtn').disabled)return;currentAnswer='';updateAnswerDisplay()}
+
+// ===== CATEGORY =====
+function selectOperation(op,btn){
+  selectedOp=op;selectedDifficulty=null;
+  document.querySelectorAll('.category-btn').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');
+  const grid=document.getElementById('difficultyGrid');document.getElementById('difficultySection').classList.remove('hidden');grid.innerHTML='';
+  difficulties[op].forEach((d,i)=>{const b=document.createElement('button');b.className='diff-btn';b.textContent=d.label;b.onclick=()=>selectDifficulty(i,b);grid.appendChild(b)});
+  document.getElementById('startBtn').disabled=true;
+}
+function selectDifficulty(i,btn){selectedDifficulty=difficulties[selectedOp][i];document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');document.getElementById('startBtn').disabled=false}
+
+// ===== PROBLEM GEN =====
+function randInt(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function generateProblem(){
+  let n1,n2,ans;
+  if(selectedOp==='+'){const mx=selectedDifficulty.max,mn=selectedDifficulty.min||1;n1=randInt(mn,mx);n2=randInt(mn===1?1:mn,mx);ans=n1+n2}
+  else if(selectedOp==='-'){const mx=selectedDifficulty.max,mn=selectedDifficulty.min||1;n1=randInt(mn,mx);n2=randInt(mn===1?1:mn,n1);ans=n1-n2}
+  else if(selectedOp==='*'){const t=selectedDifficulty.table;n2=t==='mixed'?[2,3,4,5,8,10][randInt(0,5)]:t;n1=randInt(1,12);ans=n1*n2}
+  else if(selectedOp==='/'){const t=selectedDifficulty.table;n2=t==='mixed'?[2,3,4,5,8,10][randInt(0,5)]:t;ans=randInt(1,12);n1=ans*n2}
+  currentProblem={n1,n2,answer:ans,display:`${n1} ${opSymbols[selectedOp]} ${n2} = ?`,solved:`${n1} ${opSymbols[selectedOp]} ${n2} = ${ans}`};
+  return currentProblem;
+}
+
+// ===== PEDAGOGICAL HINTS =====
+function generateHint(p){
+  const{n1,n2,answer}=p;
+  if(selectedOp==='+'){
+    const hints=[
+      ()=>{const tens=Math.floor(n2/10)*10,ones=n2%10;return tens>0?`Add the tens first: ${n1} + ${tens} = ${n1+tens}, then add ${ones}`:`Try counting up ${n2} from ${n1}`},
+      ()=>{if(n1<=20&&n2<=20){const to10=10-Math.min(n1,n2);return`Make a 10: ${Math.min(n1,n2)} + ${to10} = 10, then add ${Math.max(n1,n2)-to10} more`}return`Break it up: ${n1} + ${Math.floor(n2/2)} = ${n1+Math.floor(n2/2)}, then add ${n2-Math.floor(n2/2)}`},
+      ()=>`Think about place value: ${Math.floor(n1/10)*10} + ${Math.floor(n2/10)*10} = ${Math.floor(n1/10)*10+Math.floor(n2/10)*10}, then add the ones`
+    ];return hints[randInt(0,hints.length-1)]();
+  }else if(selectedOp==='-'){
+    const hints=[
+      ()=>{const tens=Math.floor(n2/10)*10,ones=n2%10;return tens>0?`Take away in steps: ${n1} − ${tens} = ${n1-tens}, then subtract ${ones}`:`Count up from ${n2} to ${n1} — how many steps?`},
+      ()=>`Think addition: ${n2} + ? = ${n1}`,
+      ()=>`Count up from ${n2} to ${n1} — how far is it?`
+    ];return hints[randInt(0,hints.length-1)]();
+  }else if(selectedOp==='*'){
+    const hints=[
+      ()=>`${n1} × ${n2} is the same as ${Array(n1).fill(n2).join(' + ')}`,
+      ()=>{if(n1>1)return`You know ${n1-1} × ${n2} = ${(n1-1)*n2}, now add one more ${n2}`;return`Think: 1 group of ${n2}`},
+      ()=>{if(n1>=2)return`Try doubling: ${Math.ceil(n1/2)} × ${n2} = ${Math.ceil(n1/2)*n2}, ${n1%2===0?'now double it':'then adjust'}`;return`${n1} group of ${n2} is just ${n2}`}
+    ];return hints[randInt(0,hints.length-1)]();
+  }else{
+    const hints=[
+      ()=>`Think multiplication: ${n2} × ? = ${n1}`,
+      ()=>`How many groups of ${n2} fit into ${n1}?`,
+      ()=>{let s=`Count by ${n2}s: `;const steps=[];for(let i=n2;i<=n1;i+=n2)steps.push(i);return s+steps.join(', ')+` — that's ${steps.length}!`}
+    ];return hints[randInt(0,hints.length-1)]();
+  }
+}
+
+// ===== PRACTICE =====
+function startPractice(){
+  document.getElementById('categoryScreen').classList.add('hidden');
+  document.getElementById('practiceScreen').style.display='block';
+  progressScore=0;totalScore=0;updateScoreDisplay();initStarDots();
+  warningShown=false;startSessionTimer();nextProblem();
+}
+function goBack(){
+  document.getElementById('practiceScreen').style.display='none';
+  document.getElementById('categoryScreen').classList.remove('hidden');
+  clearFeedback();stopSessionTimer();
+}
+function initStarDots(){const c=document.getElementById('starDots');c.innerHTML='';for(let i=0;i<10;i++){const d=document.createElement('div');d.className='star-dot';c.appendChild(d)}}
+function updateStarDots(){document.querySelectorAll('.star-dot').forEach((d,i)=>d.classList.toggle('filled',i<progressScore))}
+function updateScoreDisplay(){document.getElementById('progressCount').textContent=progressScore;document.getElementById('totalScore').textContent=totalScore;updateStarDots()}
+
+function nextProblem(){
+  attempts=0;currentAnswer='';generateProblem();
+  document.getElementById('problemText').textContent=currentProblem.display;
+  document.getElementById('checkBtn').disabled=false;
+  updateAnswerDisplay();clearFeedback();
+}
+function clearFeedback(){document.getElementById('feedbackArea').innerHTML='';document.getElementById('attemptsIndicator').textContent=''}
+
+// ===== CHECK =====
+function checkAnswer(){
+  const fa=document.getElementById('feedbackArea'),ind=document.getElementById('attemptsIndicator');
+  if(currentAnswer===''){fa.innerHTML='<div class="feedback-card incorrect"><div class="feedback-msg">Tap a number first! ✏️</div></div>';return}
+  const ua=parseFloat(currentAnswer);attempts++;
+  if(Math.abs(ua-currentProblem.answer)<.001){
+    fa.innerHTML=`<div class="feedback-card correct"><div class="feedback-equation">${currentProblem.solved} ✓</div><div class="feedback-msg">${attempts===1?'🌟 Amazing! First try!':'🎉 You got it!'}</div></div>`;
+    ind.textContent='';document.getElementById('checkBtn').disabled=true;
+    totalScore++;progressScore++;updateScoreDisplay();burstSparkles();
+    if(progressScore>=10){progressScore=0;updateScoreDisplay();setTimeout(()=>showCelebration(),600);setTimeout(()=>nextProblem(),4500)}
+    else setTimeout(()=>nextProblem(),1500);
+  }else if(attempts===1){
+    fa.innerHTML='<div class="feedback-card incorrect"><div class="feedback-msg">Not quite — try again! 💪</div></div>';
+    ind.textContent='2 tries left';currentAnswer='';updateAnswerDisplay();
+  }else if(attempts===2){
+    const hint=generateHint(currentProblem);
+    fa.innerHTML=`<div class="feedback-card hint"><div class="feedback-msg">Here's a hint 🤔</div><div class="hint-strategy">${hint}</div></div>`;
+    ind.textContent='1 try left';currentAnswer='';updateAnswerDisplay();
+  }else{
+    fa.innerHTML=`<div class="feedback-card reveal"><div class="feedback-equation">${currentProblem.solved}</div><div class="feedback-msg">You'll get it next time! 💜</div></div>`;
+    ind.textContent='';document.getElementById('checkBtn').disabled=true;setTimeout(()=>nextProblem(),2500);
+  }
+}
+
+// ===== SPARKLE BURST =====
+function burstSparkles(){
+  const el=document.getElementById('problemText'),r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  for(let i=0;i<14;i++){const s=document.createElement('div');s.className='mini-sparkle';s.style.position='fixed';s.style.left=cx+'px';s.style.top=cy+'px';s.style.zIndex='50';const a=(Math.PI*2/14)*i,d=40+Math.random()*40;s.style.setProperty('--mx',Math.cos(a)*d+'px');s.style.setProperty('--my',Math.sin(a)*d+'px');const colors=['#fbbf24','#f472b6','#c084fc','#67e8f9','#fff'];s.style.background=`radial-gradient(circle,${colors[i%colors.length]},transparent)`;const sz=5+Math.random()*6;s.style.width=sz+'px';s.style.height=sz+'px';document.body.appendChild(s);setTimeout(()=>s.remove(),700)}
+}
+
+// ===== DANCING UNICORN SVG =====
+function getDancingUnicornSVG(){
+  return `<svg class="dancing-unicorn" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Body -->
+    <ellipse cx="100" cy="120" rx="50" ry="35" fill="url(#bodyGrad)"/>
+    <!-- Neck -->
+    <path d="M 120 95 Q 130 70 125 50" stroke="url(#bodyGrad)" stroke-width="20" stroke-linecap="round" fill="none"/>
+    <!-- Head -->
+    <ellipse cx="128" cy="48" rx="22" ry="18" fill="url(#bodyGrad)"/>
+    <!-- Eye -->
+    <circle cx="136" cy="44" r="4" fill="#1e1b4b"/>
+    <circle cx="137.5" cy="42.5" r="1.5" fill="#fff"/>
+    <!-- Blush -->
+    <ellipse cx="140" cy="52" rx="5" ry="3" fill="rgba(244,114,182,.3)"/>
+    <!-- Horn -->
+    <polygon points="124,30 128,8 132,30" fill="url(#hornGrad)"/>
+    <!-- Ear -->
+    <polygon points="118,32 114,20 124,30" fill="#d8b4fe"/>
+    <!-- Mane -->
+    <g class="unicorn-mane">
+      <path d="M 115 35 Q 100 45 105 60 Q 95 55 100 75 Q 90 70 95 85" stroke="url(#maneGrad)" stroke-width="6" stroke-linecap="round" fill="none"/>
+    </g>
+    <!-- Legs -->
+    <g class="unicorn-legs">
+      <line x1="70" y1="145" x2="65" y2="175" stroke="#d8b4fe" stroke-width="8" stroke-linecap="round"/>
+      <line x1="85" y1="148" x2="82" y2="178" stroke="#c084fc" stroke-width="8" stroke-linecap="round"/>
+      <line x1="115" y1="148" x2="118" y2="178" stroke="#c084fc" stroke-width="8" stroke-linecap="round"/>
+      <line x1="130" y1="145" x2="135" y2="175" stroke="#d8b4fe" stroke-width="8" stroke-linecap="round"/>
+    </g>
+    <!-- Tail -->
+    <g class="unicorn-tail">
+      <path d="M 50 115 Q 30 100 25 120 Q 20 105 15 125" stroke="url(#maneGrad)" stroke-width="5" stroke-linecap="round" fill="none"/>
+    </g>
+    <!-- Hooves -->
+    <circle cx="65" cy="178" r="4" fill="#a855f7"/>
+    <circle cx="82" cy="181" r="4" fill="#a855f7"/>
+    <circle cx="118" cy="181" r="4" fill="#a855f7"/>
+    <circle cx="135" cy="178" r="4" fill="#a855f7"/>
+    <!-- Smile -->
+    <path d="M 130 54 Q 135 58 140 54" stroke="#6d28d9" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+    <defs>
+      <linearGradient id="bodyGrad" x1="50" y1="85" x2="150" y2="155"><stop stop-color="#f5d0fe"/><stop offset="1" stop-color="#e9d5ff"/></linearGradient>
+      <linearGradient id="hornGrad" x1="128" y1="8" x2="128" y2="30"><stop stop-color="#fbbf24"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+      <linearGradient id="maneGrad" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f472b6"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#60a5fa"/></linearGradient>
+    </defs>
+  </svg>`;
+}
+
+// ===== CELEBRATION =====
+function showCelebration(){
+  const ov=document.getElementById('celebrationOverlay');
+  const msg=celebrationMessages[celebrationIndex%celebrationMessages.length];celebrationIndex++;
+  document.getElementById('dancingUnicornContainer').innerHTML=getDancingUnicornSVG();
+  document.getElementById('celebrationMessage').textContent=msg.msg;
+  document.getElementById('celebrationSub').textContent=msg.sub;
+  ov.classList.add('show');spawnCelebrationParticles();
+  setTimeout(()=>ov.classList.remove('show'),4000);
+}
+function spawnCelebrationParticles(){
+  const c=document.getElementById('celebrationParticles'),em=['⭐','✨','🌟','💖','🦄','🌈','💜','💫','🎀','👑'];
+  for(let i=0;i<28;i++){const p=document.createElement('div');p.className='c-particle';p.textContent=em[Math.floor(Math.random()*em.length)];p.style.left=(10+Math.random()*80)+'%';p.style.top=(20+Math.random()*60)+'%';p.style.setProperty('--tx',(Math.random()-.5)*350+'px');p.style.setProperty('--ty',(Math.random()-.5)*350+'px');p.style.animationDelay=Math.random()*.5+'s';c.appendChild(p);setTimeout(()=>p.remove(),2500)}
+}
+
+// ===== SCREEN TIME =====
+function startSessionTimer(){
+  sessionSecondsLeft=screenTimeLimit*60;warningShown=false;updateTimerDisplay();
+  sessionTimer=setInterval(()=>{
+    sessionSecondsLeft--;updateTimerDisplay();
+    if(sessionSecondsLeft===60&&!warningShown){warningShown=true;showWarning()}
+    if(sessionSecondsLeft<=0){clearInterval(sessionTimer);showBreak()}
+  },1000);
+}
+function stopSessionTimer(){if(sessionTimer){clearInterval(sessionTimer);sessionTimer=null}}
+function updateTimerDisplay(){
+  const m=Math.floor(sessionSecondsLeft/60),s=sessionSecondsLeft%60;
+  document.getElementById('timerDisplay').textContent=`${m}:${s.toString().padStart(2,'0')}`;
+}
+function showWarning(){document.getElementById('warningOverlay').classList.add('show')}
+function dismissWarning(){document.getElementById('warningOverlay').classList.remove('show')}
+function showBreak(){
+  document.getElementById('breakOverlay').classList.add('show');
+  document.getElementById('breakContinue').style.display='none';
+  breakSecondsLeft=300;updateBreakTimer();
+  breakTimer=setInterval(()=>{
+    breakSecondsLeft--;updateBreakTimer();
+    if(breakSecondsLeft<=0){clearInterval(breakTimer);document.getElementById('breakContinue').style.display='inline-block'}
+  },1000);
+}
+function updateBreakTimer(){
+  const m=Math.floor(breakSecondsLeft/60),s=breakSecondsLeft%60;
+  document.getElementById('breakTimer').textContent=`${m}:${s.toString().padStart(2,'0')}`;
+}
+function endBreak(){
+  document.getElementById('breakOverlay').classList.remove('show');
+  if(breakTimer)clearInterval(breakTimer);
+  startSessionTimer();
+}
+
+// ===== SETTINGS =====
+function openSettings(){
+  const ov=document.getElementById('settingsOverlay'),opts=document.getElementById('timeOptions');opts.innerHTML='';
+  for(let m=5;m<=45;m+=5){const b=document.createElement('button');b.className='time-btn'+(m===screenTimeLimit?' selected':'');b.textContent=m+'min';b.onclick=()=>{document.querySelectorAll('.time-btn').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');screenTimeLimit=m};opts.appendChild(b)}
+  ov.classList.add('show');
+}
+function closeSettings(){
+  localStorage.setItem('screenTimeLimit',screenTimeLimit);
+  document.getElementById('settingsOverlay').classList.remove('show');
+}
+
+// ===== KEYBOARD =====
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('practiceScreen').style.display==='none')return;
+  if(document.getElementById('checkBtn').disabled)return;
+  if(e.key>='0'&&e.key<='9')numpadPress(e.key);
+  else if(e.key==='Backspace'){e.preventDefault();numpadBackspace()}
+  else if(e.key==='Delete')numpadClear();
+  else if(e.key==='Enter')checkAnswer();
+});
+
+// ===== INIT =====
+initSparkles();
+</script>
+</body>
+</html>
